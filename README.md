@@ -16,10 +16,20 @@ This repository compares BM25, TF-IDF, and reciprocal-rank fusion on fixed docum
 
 On the desktop or local web app choose **Search my files**, select an encoding, then choose one or more files. Search for a phrase such as “stock received” or a part number. Enable **Exact substring only** when punctuation or word order matters. Search reads the original text and displays the filename, physical line number and excerpt offset. **Export page as JSON** saves up to ten matches, the query, mode, encoding and file hashes. Keep that file private.
 
-- Select up to 100 TXT, Markdown, CSV, TSV, JSONL/NDJSON or log files with distinct names, at most 4 MiB combined. UTF-8 is the default. Choose GB18030 for older Chinese exports or UTF-16LE as needed. Export office documents as text first. A failed replacement leaves the previous index intact.
+- Select up to 100 TXT, Markdown, CSV, TSV, JSONL/NDJSON or log files with distinct names, at most 4 MiB combined. UTF-8 is the default. Choose GB18030 for older Chinese exports or UTF-16LE as needed. A failed replacement leaves the previous index intact.
 - The index stays in a browser worker on localhost. Clear it, reload or switch corpora to discard it. No upload, browser database or model download is involved. The Android edition still searches the bundled corpora.
 - Searches use BM25 over Latin words, numbers and adjacent Han character pairs. Full phrases rank first. Exact matching ignores case, works for punctuation and single characters, and searches within one line. Up to 256 characters per query. CSV and JSONL are plain text here, including any formatting or escape sequences. Long lines are searched in overlapping 768-character windows with one best excerpt per line. A batch is limited to 50,000 windows and 750,000 distinct term/window pairs. The fixed evaluation sets and thresholds do not apply to personal files.
 - Run the worker checks locally with `node --test tests/file-search.test.mjs` (Node.js 22). The ordinary test suite covers the Python reports and API.
+
+### Word and PDF search on this computer
+
+Run `uv run python -m distribution.prepare_readers` once to install the pinned zip.js and PDF.js browser components under `build/readers/`. This setup step uses the npm registry and verifies both archives by SHA-512. The search page has no dependency on a CDN. For an offline install, place `zip.js-zip.js-2.28.0.tgz` and `pdfjs-dist-6.5.438.tgz` in a folder, then add `--archives <folder>` to that command. To bundle the same readers and their notices in a desktop build, add `--reader-archives <folder>` to the desktop build command.
+
+Select a plain DOCX and a text PDF together. A search for a shared ID can return both a Word paragraph and a PDF page. In exported JSON, `unit` identifies the locator type. `line` is the one-based line, body paragraph (including blanks), or physical PDF page. `column` is the excerpt start within that unit. Each file's SHA-256 covers the original bytes. Extraction runs in the tab. Results from the previous file set remain available if one input fails.
+
+- For DOCX the reader accepts plain WordprocessingML paragraphs, including formatted runs. Tables, notes, revisions, text boxes, numbered lists and other unsupported content can block import. Review these files and export plain text first. The main document XML is limited to 2 MiB.
+- Only extractable PDF text is searched. Check the original for image text, complex columns, forms, font mappings and reading order. An unreadable or empty page, password protection or more than 150 pages can block import. Use OCR if needed. No OCR or PDF scripting is run here.
+- Word and PDF text combined is limited to 2,097,152 UTF-16 code units including separators. Keep each file set below the shared 4 MiB input limit and 45-second loading timeout. A recent desktop Chromium browser on localhost is recommended.
 
 ## Experiment setup
 
