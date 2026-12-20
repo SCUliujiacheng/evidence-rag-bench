@@ -12,6 +12,15 @@ This repository compares BM25, TF-IDF, and reciprocal-rank fusion on fixed docum
 
 ![Retrieval viewer showing source passages](docs/screenshots/evidence-viewer.png)
 
+## Search your own files
+
+On the desktop or local web app choose **Search my files**, select an encoding, then choose one or more files. Search for a phrase such as “stock received” or a part number. Enable **Exact substring only** when punctuation or word order matters. Search reads the original text and displays the filename, physical line number and excerpt offset. **Export page as JSON** saves up to ten matches, the query, mode, encoding and file hashes. Keep that file private.
+
+- Select up to 100 TXT, Markdown, CSV, TSV, JSONL/NDJSON or log files with distinct names, at most 4 MiB combined. UTF-8 is the default. Choose GB18030 for older Chinese exports or UTF-16LE as needed. Export office documents as text first. A failed replacement leaves the previous index intact.
+- The index stays in a browser worker on localhost. Clear it, reload or switch corpora to discard it. No upload, browser database or model download is involved. The Android edition still searches the bundled corpora.
+- Searches use BM25 over Latin words, numbers and adjacent Han character pairs. Full phrases rank first. Exact matching ignores case, works for punctuation and single characters, and searches within one line. Up to 256 characters per query. CSV and JSONL are plain text here, including any formatting or escape sequences. Long lines are searched in overlapping 768-character windows with one best excerpt per line. A batch is limited to 50,000 windows and 750,000 distinct term/window pairs. The fixed evaluation sets and thresholds do not apply to personal files.
+- Run the worker checks locally with `node --test tests/file-search.test.mjs` (Node.js 22). The ordinary test suite covers the Python reports and API.
+
 ## Experiment setup
 
 | Profile | Documents | Chunking | Dev / test cases |
@@ -80,7 +89,7 @@ The CLI prints changed case IDs and candidate-minus-baseline deltas. The optiona
 - Retrieval compares Recall, reciprocal rank and nDCG at the same depth. Questions without gold chunks are `unscored`. Equal scores count as `unchanged` even when rankings differ.
 - Grounding checks answer versus abstain, counts citations matching gold, and separately tracks citations absent from gold or from retrieved evidence. Lower counts are better for the last two. Timing has no effect on quality.
 - `mixed` means one score rose while another worsened. Add `--fail-on-regression` for exit code 1 on any mixed or regressed case. Invalid input or an existing output path gives exit code 2. Choose a fresh JSON path each time.
-- Compare reports with the same profile, split, depth, chunking, tokenizer, corpus and labels. Older reports lack the new question and label fingerprint (`cases_sha256`) and need regeneration. Save a copy before rerunning a retriever with different settings because the runner reuses its filename.
+- Compare reports with the same profile, split, depth, chunking, tokenizer, corpus and labels. Older reports lack the new question and label fingerprint (`cases_sha256`) and need regeneration. Add `--output artifacts/reports/baseline.json` to a runner command to keep a baseline. An explicit destination must be new. Without this option a completed run atomically replaces the default file. Citations absent from the retrieved evidence cannot earn gold credit.
 
 ## API
 
