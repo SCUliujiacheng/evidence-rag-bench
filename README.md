@@ -65,6 +65,23 @@ uv run --extra semantic python -m evidence_rag_bench.evaluation.runner --profile
 
 The MiniLM checkpoint used here was trained on English MS MARCO; `semantic-rerank` rejects `zh-v1`. Details are in the [reranking notes](docs/semantic-reranking.md).
 
+## Locate regressions by question
+
+Generate two reports and compare them from the repository root. Run the first two commands again with `--mode grounded` and use the corresponding `-grounded.json` files to compare abstention and citations.
+
+```text
+uv run python -m evidence_rag_bench.evaluation.runner --profile en-v1 --split test --retriever bm25 --k 3
+uv run python -m evidence_rag_bench.evaluation.runner --profile en-v1 --split test --retriever hybrid --k 3
+uv run python -m evidence_rag_bench.evaluation.compare artifacts/reports/open_source-bm25-test.json artifacts/reports/open_source-hybrid-test.json --output artifacts/reports/ranking-diff.json
+```
+
+The CLI prints changed case IDs and candidate-minus-baseline deltas. The optional JSON keeps every question, gold chunks, both traces and their scores. On this English test split, switching from BM25 to Hybrid gains a hit on `os-test-002` and loses one on `os-test-011`. The aggregate Recall@3 hides both changes. Three cases improve, four regress, fourteen keep their scores and four lack gold chunks.
+
+- Retrieval compares Recall, reciprocal rank and nDCG at the same depth. Questions without gold chunks are `unscored`. Equal scores count as `unchanged` even when rankings differ.
+- Grounding checks answer versus abstain, counts citations matching gold, and separately tracks citations absent from gold or from retrieved evidence. Lower counts are better for the last two. Timing has no effect on quality.
+- `mixed` means one score rose while another worsened. Add `--fail-on-regression` for exit code 1 on any mixed or regressed case. Invalid input or an existing output path gives exit code 2. Choose a fresh JSON path each time.
+- Compare reports with the same profile, split, depth, chunking, tokenizer, corpus and labels. Older reports lack the new question and label fingerprint (`cases_sha256`) and need regeneration. Save a copy before rerunning a retriever with different settings because the runner reuses its filename.
+
 ## API
 
 Interactive documentation is at `http://127.0.0.1:8000/docs`. Send this body to `POST /v1/ask`:
